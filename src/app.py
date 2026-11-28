@@ -49,6 +49,35 @@ def add():
     return redirect("/")
 
 
+@app.route("/transaction", methods=["POST"])
+def transaction():
+    """Record a contribution, loan or repayment for one member."""
+    member_id = request.form.get("id", "").strip()
+    action = request.form.get("action", "")
+
+    # Validate the amount: must be a number greater than 0
+    try:
+        amount = float(request.form.get("amount", ""))
+    except ValueError:
+        return redirect("/")
+    if amount <= 0:
+        return redirect("/")
+
+    members = load_members()
+    for member in members:
+        if member["id"] == member_id:
+            if action == "contribution":
+                member["contributions"] += amount
+            elif action == "loan":
+                member["loan"] += amount
+            elif action == "repay" and amount <= member["loan"]:
+                member["loan"] -= amount
+            else:
+                return redirect("/")
+            save_members(members)
+            break
+    return redirect("/")
+    
 if __name__ == "__main__":
     app.run(debug=True)
 
