@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Savings Tracker</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <h1>Savings Tracker</h1>
+  <h3>Group total: Ksh {{ "%.2f" | format(total) }}</h3> 
+  
+  <form action="/add" method="post"> 
+    <input name="name" placeholder="Member name" required>
+    <input name="member_id" placeholder="Member ID" required>
+    <button type="submit">Add member</button>
+  </form>
+
+  {% for m in members %}
+  <div class="card">
+    <b>{{ m.name }}</b> (ID {{ m.id }})<br>
+    Savings: {{ "%.2f"|format(m.contributions) }} |
+    Loan: {{ "%.2f"|format(m.loan) }}
+  </div> 
+
+  {% else %}
+  <p>No members yet.</p>
+  {% endfor %}
+
+</body>
+</html>
