@@ -4,5 +4,11 @@
     "name": "amina",
     "contributions": 500.0,
     "loan": 200.0
+  },
+  {
+    "id": "102",
+    "name": "shan",
+    "contributions": 700.0,
+    "loan": 200.0
   }
 ]

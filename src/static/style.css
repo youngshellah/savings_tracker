@@ -20,3 +20,20 @@ button {
     margin: 4px 0;
     box-sizing: border-box;
 }
+
+.notice {
+    padding: 10px;
+    margin: 8px 0;
+    border-radius: 8px;
+}
+
+.notice.success {
+    background-color: #d4f5dd;
+    color: #145a2a;
+    
+}
+
+.notice.error {
+    background-color: #fadcdc;
+    color: #8a1c1c;
+}
