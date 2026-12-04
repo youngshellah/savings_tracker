@@ -13,6 +13,8 @@
     <div class="notice {{ category }}">{{ message }}</div>
   {% endfor %}
   {% endwith %}
+  <p><a href="/logout">Log out</a></p>
+
   <h3>Group total: Ksh {{ "%.2f" | format(total) }}</h3> 
   
   <form action="/add" method="post"> 

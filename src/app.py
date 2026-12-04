@@ -1,9 +1,24 @@
+import hmac
+from functools import wraps
+from flask import Flask, render_template, request, redirect, flash, session
 import json
+import math
 import os
-from flask import Flask, render_template, request, redirect, flash
 
 app = Flask(__name__)
-app.secret_key = "change-this-to-any-random-text"
+app.secret_key = os.environ.get('SECRET_KEY', 'dev-only-secret')
+GROUP_PASSWORD = os.environ.get('GROUP_PASSWORD', 'Kalyx')
+
+def login_required(view):
+    """Send visitors to the login page unless they are logged in."""
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        if not session.get("logged_in"):
+            flash("Please log in to access this page.", "error")
+            return redirect("/login")
+        return view(*args, **kwargs)
+    return wrapper
+
 DATA_FILE = os.path.join(os.path.dirname(__file__), "Savings_data.json")
 
 
@@ -25,6 +40,7 @@ def save_members(members):
 
 
 @app.route("/")
+@login_required
 def home():
     """Show all members and the group total."""
     members = load_members()
@@ -33,6 +49,7 @@ def home():
 
 
 @app.route("/add", methods=["POST"])
+@login_required
 def add():
     """Add a member from the form and tell the user what happened"""
     name = request.form["name"].strip()
@@ -57,6 +74,7 @@ def add():
 
 
 @app.route("/transaction", methods=["POST"])
+@login_required
 def transaction():
     """Record a contribution, loan or repayment with feedback."""
     member_id = request.form["id"]
@@ -65,10 +83,10 @@ def transaction():
     # Validate the amount: must be a number greater than 0
     try:
         amount = float(request.form["amount"])
-    except ValueError:
+    except (TypeError, ValueError):
         flash("Please enter a valid amount.", "error")
         return redirect("/")
-    if amount <= 0:
+    if not math.isfinite(amount) or amount <= 0:
         flash("Please enter an amount greater than 0.", "error")
         return redirect("/")
 
@@ -100,6 +118,26 @@ def transaction():
     else:
         flash("Member not found.", "error")
 
+    return redirect("/")
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    """show the login form and check the group password."""
+    if request.method == "POST":
+        password = request.form["password"]
+        if hmac.compare_digest(password, GROUP_PASSWORD):
+            session["logged_in"] = True
+            flash("Logged in successfully.", "success")
+            return redirect("/")
+        else:
+            flash("Incorrect password.", "error")
+    return render_template("login.html")
+
+@app.route("/logout")
+def logout():
+    """Log the user out and redirect to the home page."""
+    session.pop("logged_in", None)
+    flash("Logged out successfully.", "success")
     return redirect("/")
     
 if __name__ == "__main__":
