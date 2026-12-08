@@ -7,7 +7,7 @@ import os
 
 app = Flask(__name__)
 app.secret_key = os.environ.get('SECRET_KEY', 'dev-only-secret')
-GROUP_PASSWORD = os.environ.get('GROUP_PASSWORD', 'Kalyx')
+GROUP_PASSWORD = os.environ.get('GROUP_PASSWORD', 'Samiah')
 
 def login_required(view):
     """Send visitors to the login page unless they are logged in."""
@@ -27,15 +27,46 @@ def load_members():
     if not os.path.exists(DATA_FILE):
         return []
     try:
-        with open(DATA_FILE) as file:
-            return json.load(file)
-    except json.JSONDecodeError:
+        with open(DATA_FILE, "r", encoding="utf-8") as file:
+            saved_members = json.load(file)
+    except (json.JSONDecodeError, OSError, UnicodeDecodeError):
         return []
+
+    if not isinstance(saved_members, list):
+        return []
+
+    members = []
+    for member in saved_members:
+        if not isinstance(member, dict):
+            continue
+
+        member_id = member.get("id")
+        name = member.get("name")
+        if member_id is None or name is None:
+            continue
+
+        try:
+            contributions = float(member.get("contributions", 0.0))
+            loan = float(member.get("loan", 0.0))
+        except (TypeError, ValueError):
+            continue
+
+        if not math.isfinite(contributions) or not math.isfinite(loan):
+            continue
+
+        members.append({
+            "id": str(member_id),
+            "name": str(name),
+            "contributions": contributions,
+            "loan": loan,
+        })
+    return members
 
 
 def save_members(members):
     """Write all members to the JSON file."""
-    with open(DATA_FILE, "w") as file:
+    os.makedirs(os.path.dirname(DATA_FILE), exist_ok=True)
+    with open(DATA_FILE, "w", encoding="utf-8") as file:
         json.dump(members, file, indent=2)
 
 
@@ -52,8 +83,8 @@ def home():
 @login_required
 def add():
     """Add a member from the form and tell the user what happened"""
-    name = request.form["name"].strip()
-    member_id = request.form["member_id"].strip()
+    name = request.form.get("name", "").strip()
+    member_id = request.form.get("member_id", "").strip()
     members = load_members()
 
     if not name or not member_id:
@@ -77,12 +108,12 @@ def add():
 @login_required
 def transaction():
     """Record a contribution, loan or repayment with feedback."""
-    member_id = request.form["id"]
-    action = request.form["action"]
+    member_id = request.form.get("id", "").strip()
+    action = request.form.get("action", "")
 
     # Validate the amount: must be a number greater than 0
     try:
-        amount = float(request.form["amount"])
+        amount = float(request.form.get("amount", ""))
     except (TypeError, ValueError):
         flash("Please enter a valid amount.", "error")
         return redirect("/")

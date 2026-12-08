@@ -69,6 +69,43 @@ class AppTestCase(unittest.TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(app.load_members()[0]["contributions"], 0.0)
 
+    def test_repayment_reduces_loan(self):
+        client = app.app.test_client()
+        self.login(client)
+        app.save_members([
+            {"id": "101", "name": "Amina", "contributions": 0.0, "loan": 500.0}
+        ])
+
+        response = client.post(
+            "/transaction",
+            data={"id": "101", "action": "repay", "amount": "200"},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(app.load_members()[0]["loan"], 300.0)
+
+    def test_overpayment_does_not_change_loan(self):
+        client = app.app.test_client()
+        self.login(client)
+        app.save_members([
+            {"id": "101", "name": "Amina", "contributions": 0.0, "loan": 100.0}
+        ])
+
+        client.post(
+            "/transaction",
+            data={"id": "101", "action": "repay", "amount": "200"},
+        )
+
+        self.assertEqual(app.load_members()[0]["loan"], 100.0)
+
+    def test_missing_transaction_fields_are_rejected(self):
+        client = app.app.test_client()
+        self.login(client)
+
+        response = client.post("/transaction", data={})
+
+        self.assertEqual(response.status_code, 302)
+
 
 if __name__ == "__main__":
     unittest.main()
