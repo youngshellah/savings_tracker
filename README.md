@@ -69,12 +69,5 @@ Total loans: 0.00
 | Invalid menu choice | "9" | Error message | [Pass/Fail] |
 | Exit | Option 8 | "Goodbye!" and program ends | [Pass/Fail] |
 
-## Learning goals
-- Organize a project with folders and Git
-- Use functions, loops and if/elif/else
-- Store and process data with lists, dictionaries and sets
 
-## Reflection
-[Write 4-5 sentences in your own words: what you learned, what was
-difficult, and what you would improve.]
 
